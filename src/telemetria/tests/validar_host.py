@@ -67,6 +67,12 @@ def main():
                 stats = os.statvfs(fs["mountpoint"])
                 assert fs["data"]["total_bytes"] == stats.f_blocks * stats.f_frsize
                 assert 0 <= fs["data"]["available_bytes"] <= fs["data"]["free_bytes"] <= fs["data"]["total_bytes"]
+            with urlopen(f"http://127.0.0.1:{port}/metrics", timeout=3) as response:
+                assert response.status == 200
+                assert response.headers["Content-Type"].startswith("text/plain")
+                prom_body = response.read().decode("utf-8")
+                assert "monix_collector_available" in prom_body
+                assert "monix_collector_state_code" in prom_body
             summary = {name: reading["status"] for name, reading in snapshot.items() if isinstance(reading, dict)}
             print(json.dumps(summary, ensure_ascii=False))
             for name in required:

@@ -7,6 +7,7 @@ import threading
 from datetime import datetime, timezone
 
 from .dados import resultado
+from .prometheus import render_prometheus
 from .coletores.ebpf.cpu import CpuEbpf
 from .coletores.ebpf.observador import Observador
 from .coletores.sistema import armazenamento, gpu, nvidia, temperatura
@@ -25,14 +26,16 @@ def uso_memoria(kernel):
 
 
 class Monitor:
-    def __init__(self, interval=2, helper=None, observer_helper=None, sys=Path("/sys")):
+    def __init__(self, interval=2, helper=None, observer_helper=None, sys=Path("/sys"), hostname=None):
         if not math.isfinite(interval) or not 0 < interval <= 86400:
             raise ValueError("Intervalo deve ser finito, > 0 e <= 86400 segundos")
         self.interval, self.helper, self.observer_helper = interval, helper, observer_helper
         self.sys = sys
+        self.hostname = hostname or socket.gethostname()
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._payload = None
+        self._prometheus = None
         self._thread = None
 
     def start(self):
@@ -53,7 +56,7 @@ class Monitor:
         }
         try:
             while not self._stop.is_set():
-                snapshot = {"hostname": socket.gethostname(), "interval_seconds": self.interval,
+                snapshot = {"hostname": self.hostname, "interval_seconds": self.interval,
                             **observer.collect()}
                 for name, (source, collect) in collectors.items():
                     try:
@@ -63,8 +66,10 @@ class Monitor:
                 snapshot["memory_usage"] = uso_memoria(snapshot["memory"])
                 snapshot["timestamp"] = datetime.now(timezone.utc).isoformat()
                 payload = json.dumps(snapshot, ensure_ascii=False, allow_nan=False).encode()
+                prometheus_payload = render_prometheus(snapshot)
                 with self._lock:
                     self._payload = payload
+                    self._prometheus = prometheus_payload
                 if self._stop.wait(self.interval):
                     break
         finally:
@@ -76,6 +81,10 @@ class Monitor:
     def snapshot(self):
         with self._lock:
             return self._payload
+
+    def prometheus(self):
+        with self._lock:
+            return self._prometheus
 
     def stop(self):
         self._stop.set()

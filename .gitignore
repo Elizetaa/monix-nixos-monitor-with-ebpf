@@ -65,6 +65,12 @@ vmlinux.h
 
 # bpftool generated files
 *.bpf.h
+!src/telemetria/coletores/ebpf/amostragem.bpf.h
+!src/telemetria/coletores/ebpf/perdas.bpf.h
+
+# Local runtime state (Prometheus / Grafana native stack)
+.runtime/
+.env
 
 # =========================
 # Clang / LLVM
