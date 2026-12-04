@@ -29,6 +29,7 @@ def main():
         server.timeout = 0.5
         monitor.start()
         print(f"GET http://{args.host}:{args.port}/api/metrics", flush=True)
+        print(f"GET http://{args.host}:{args.port}/metrics", flush=True)
         try:
             while not stop.is_set():
                 server.handle_request()

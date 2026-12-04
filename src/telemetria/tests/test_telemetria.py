@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import threading
@@ -16,6 +17,7 @@ from telemetria.coordenador import Monitor, uso_memoria
 from telemetria.coletores.ebpf.cpu import CpuEbpf
 from telemetria.coletores.ebpf.observador import Observador, SOURCES
 from telemetria.dados import resultado
+from telemetria.prometheus import FAMILIES, render_prometheus
 from telemetria.coletores.sistema import armazenamento, gpu, nvidia, temperatura
 
 
@@ -209,12 +211,23 @@ time.sleep(30)
             urlopen(url + "/api/metrics", timeout=2)
         self.assertEqual(context.exception.code, 503)
         context.exception.close()
+        with self.assertRaises(HTTPError) as context:
+            urlopen(url + "/metrics", timeout=2)
+        self.assertEqual(context.exception.code, 503)
+        context.exception.close()
         monitor.start()
         self.addCleanup(monitor.stop)
         aguardar(monitor.snapshot)
         with urlopen(url + "/api/metrics", timeout=2) as response:
             data = json.load(response)
             self.assertIn("application/json", response.headers["Content-Type"])
+        with urlopen(url + "/metrics", timeout=2) as response:
+            prom_text = response.read().decode("utf-8")
+            self.assertIn("text/plain", response.headers["Content-Type"])
+        self.assertIn('monix_collector_available{', prom_text)
+        self.assertIn('category="cpu"', prom_text)
+        with urlopen(url + "/healthz", timeout=2) as response:
+            self.assertEqual(json.load(response)["status"], "ok")
         self.assertEqual(data["cpu"]["status"], "error")
         self.assertEqual(data["cpu"]["source"], "ebpf:sched_switch")
         self.assertIsNone(data["cpu"]["data"])
@@ -226,11 +239,152 @@ time.sleep(30)
             self.assertEqual(data[name]["source"], SOURCES[name])
         self.assertEqual(data["storage"]["status"], "error")
         with self.assertRaises(HTTPError) as context:
-            urlopen(url + "/metrics", timeout=2)
+            urlopen(url + "/inexistente", timeout=2)
         self.assertEqual(context.exception.code, 404)
         context.exception.close()
         monitor.stop()
         self.assertFalse(monitor._thread.is_alive())
+
+    def test_prometheus_renderer_emits_all_categories_and_skips_nulls(self):
+        snapshot = {
+            "hostname": 'host-"01"',
+            "interval_seconds": 2,
+            "timestamp": "2026-12-04T12:00:00+00:00",
+            "cpu": resultado("ebpf:sched_switch", {"usage_percent": 37.5, "cores": {"0": 50.0, "1": 25.0}}),
+            "memory": resultado(SOURCES["memory"], {
+                "total_bytes": 16000, "free_bytes": 4000, "shared_bytes": 500,
+                "buffer_bytes": 1000, "available_bytes": 8000,
+            }),
+            "memory_usage": resultado("derived", {"used_bytes": 8000, "usage_percent": 50.0}),
+            "memory_events": resultado(SOURCES["memory_events"], {
+                "allocated_pages": 120, "freed_pages": 90, "page_size_bytes": 4096,
+            }),
+            "storage": resultado("sysfs:block", {"blocks": [{
+                "device": "nvme0n1", "device_id": "259:0", "partition": False,
+                "model": "NVMe SSD", "serial": None,
+                "capacity_bytes": resultado("sysfs:size", 512000),
+            }]}),
+            "block_io": resultado(SOURCES["block_io"], {
+                "lost_events": 0,
+                "devices": [{
+                    "device_id": "259:0", "operation": "read", "issued": 10,
+                    "completion_events": 10, "completed_bytes": 40960,
+                    "errors": 0, "latency_samples": 10, "mean_latency_ms": 0.42,
+                }, {
+                    "device_id": "259:0", "operation": "write", "issued": 2,
+                    "completion_events": 0, "completed_bytes": 0,
+                    "errors": 0, "latency_samples": 0, "mean_latency_ms": None,
+                }],
+            }),
+            "filesystems": resultado(SOURCES["filesystems"], [{
+                "device": "/dev/nvme0n1p2", "mountpoint": "/", "fstype": "ext4", "error": None,
+                "data": {"total_bytes": 1000, "free_bytes": 400, "available_bytes": 350,
+                         "used_bytes": 600, "usage_percent": 60.0},
+            }]),
+            "temperature_zones": resultado(SOURCES["temperature_zones"], [{
+                "id": 0, "type": "x86_pkg_temp", "age_seconds": 1.2,
+                "temperature_celsius": 52.5, "status": "available",
+            }, {
+                "id": 1, "type": "acpitz", "age_seconds": 30.0,
+                "temperature_celsius": None, "status": "unavailable",
+            }]),
+            "temperature": resultado("sysfs:hwmon", [{
+                "chip": "coretemp", "sensor": "temp1", "label": "Package id 0",
+                "source": "sysfs:temp1", "status": "available", "data": 51.0, "error": None,
+            }]),
+            "gpu": resultado("sysfs:drm", [{
+                "id": "card0", "pci_address": "0000:01:00.0", "vendor": "amd", "name": "RX",
+                "usage_percent": resultado("sysfs:busy", 45.0),
+                "temperatures_celsius": [{"label": "edge", **resultado("sysfs:t", 61.0)}],
+                "fans_rpm": [{"sensor": "fan1", **resultado("sysfs:f", 1500.0)}],
+            }]),
+            "gpu_nvidia": resultado("nvidia-smi", [{
+                "pci_address": "0000:02:00.0", "name": "RTX",
+                "usage_percent": resultado("nvidia-smi", 20.0),
+                "temperature_celsius": resultado("nvidia-smi", 48.0),
+                "fan_percent": resultado("nvidia-smi", None, error="N/A"),
+            }]),
+            "gpu_events": resultado(SOURCES["gpu_events"], {"queued": 5, "run": 4, "done": 3}),
+        }
+        text = render_prometheus(snapshot).decode("utf-8")
+        self.assertIn('hostname="host-\\"01\\""', text)
+        self.assertIn('monix_cpu_usage_percent{hostname="host-\\"01\\""} 37.5', text)
+        self.assertIn('monix_cpu_core_usage_percent{hostname="host-\\"01\\"",core="0"} 50.0', text)
+        self.assertIn('monix_memory_usage_percent{hostname="host-\\"01\\""} 50.0', text)
+        self.assertIn('monix_memory_pages_allocated_total{hostname="host-\\"01\\""} 120', text)
+        # device_id 259:0 enriquecido com nome nvme0n1 do inventário storage
+        self.assertIn('monix_block_io_completed_bytes_total{hostname="host-\\"01\\"",device_id="259:0",device="nvme0n1",operation="read"} 40960', text)
+        self.assertIn('monix_block_io_mean_latency_ms{hostname="host-\\"01\\"",device_id="259:0",device="nvme0n1",operation="read"} 0.42', text)
+        # mean_latency_ms=None em write não deve ser emitido
+        self.assertNotIn('monix_block_io_mean_latency_ms{hostname="host-\\"01\\"",device_id="259:0",device="nvme0n1",operation="write"}', text)
+        self.assertIn('monix_filesystem_usage_percent{hostname="host-\\"01\\"",device="/dev/nvme0n1p2",mountpoint="/",fstype="ext4"} 60.0', text)
+        self.assertIn('monix_thermal_zone_temperature_celsius{hostname="host-\\"01\\"",zone_id="0",zone_type="x86_pkg_temp"} 52.5', text)
+        self.assertNotIn('monix_thermal_zone_temperature_celsius{hostname="host-\\"01\\"",zone_id="1"', text)
+        self.assertIn('monix_hwmon_temperature_celsius{hostname="host-\\"01\\"",chip="coretemp",sensor="temp1",label="Package id 0"} 51.0', text)
+        self.assertIn('monix_gpu_usage_percent{hostname="host-\\"01\\"",card="card0",pci_address="0000:01:00.0",vendor="amd",name="RX"} 45.0', text)
+        self.assertIn('monix_gpu_nvidia_usage_percent{hostname="host-\\"01\\"",pci_address="0000:02:00.0",name="RTX"} 20.0', text)
+        self.assertNotIn('monix_gpu_nvidia_fan_percent{', text)
+        self.assertIn('monix_gpu_drm_jobs_done_total{hostname="host-\\"01\\""} 3', text)
+
+    def test_grafana_dashboards_match_prometheus_metrics_and_layout(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        dash_dir = repo_root / "config/grafana/dashboards"
+        files = sorted(dash_dir.glob("*.json"))
+        self.assertEqual(
+            [p.name for p in files],
+            ["monix-cpu.json", "monix-memory.json", "monix-overview.json",
+             "monix-storage-io.json", "monix-thermal-gpu.json"],
+        )
+        dashboards = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in files}
+        uids = {d["uid"] for d in dashboards.values()}
+        self.assertEqual(len(uids), len(dashboards))
+
+        def check_no_overlap(panel_list, context):
+            rects = []
+            for p in panel_list:
+                g = p["gridPos"]
+                self.assertGreaterEqual(g["x"], 0, context)
+                self.assertLessEqual(g["x"] + g["w"], 24, context)
+                rect = (g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"], p["id"])
+                for ox1, oy1, ox2, oy2, oid in rects:
+                    overlap = rect[0] < ox2 and rect[2] > ox1 and rect[1] < oy2 and rect[3] > oy1
+                    self.assertFalse(overlap, f"Sobreposição em {context}: painéis {oid} e {p['id']}")
+                rects.append(rect)
+
+        metric_re = re.compile(r"\bmonix_[a-z0-9_]+\b")
+        link_uid_re = re.compile(r"^/d/([a-z0-9-]+)")
+        for name, dash in dashboards.items():
+            seen_ids = set()
+            check_no_overlap(dash["panels"], name)
+            all_panels = []
+            for p in dash["panels"]:
+                all_panels.append(p)
+                if p.get("type") == "row" and p.get("collapsed"):
+                    nested = p.get("panels", [])
+                    self.assertTrue(nested, f"Row colapsada vazia em {name}: {p['title']}")
+                    check_no_overlap(nested, f"{name}:{p['title']}")
+                    all_panels.extend(nested)
+            for p in all_panels:
+                self.assertNotIn(p["id"], seen_ids, f"ID duplicado em {name}: {p['id']}")
+                seen_ids.add(p["id"])
+                for tgt in p.get("targets", []):
+                    for metric in metric_re.findall(tgt.get("expr", "")):
+                        self.assertIn(metric, FAMILIES, f"Métrica desconhecida em {name}: {metric}")
+                for link in p.get("fieldConfig", {}).get("defaults", {}).get("links", []):
+                    match = link_uid_re.match(link["url"])
+                    self.assertIsNotNone(match, f"Link inválido em {name}: {link['url']}")
+                    self.assertIn(match.group(1), uids, f"Destino ausente em {name}: {link['url']}")
+            for var in dash.get("templating", {}).get("list", []):
+                for metric in metric_re.findall(var.get("definition", "")):
+                    self.assertIn(metric, FAMILIES, f"Métrica desconhecida na variável de {name}: {metric}")
+            for link in dash.get("links", []):
+                match = link_uid_re.match(link["url"])
+                self.assertIsNotNone(match, f"Link de topo inválido em {name}: {link['url']}")
+                self.assertIn(match.group(1), uids)
+
+        overview = dashboards["monix-overview"]
+        collapsed_rows = [p for p in overview["panels"] if p.get("type") == "row" and p.get("collapsed")]
+        self.assertGreaterEqual(len(collapsed_rows), 5)
 
 
 if __name__ == "__main__":

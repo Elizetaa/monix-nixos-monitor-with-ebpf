@@ -1,38 +1,103 @@
-# Monix — monitor de sistema com eBPF
+# Monix — monitor de sistema com eBPF e Grafana
 
-Projeto de disciplina para explorar instrumentação do kernel. O fluxo é
-**coletores → coordenador → `GET /api/metrics`**, com um snapshot JSON em RAM.
-Python 3.11+, biblioteca padrão e libbpf; sem framework web, banco ou dashboard.
-O código ativo fica em `src/telemetria/`; `src/generated/`, `src/ebpf/` e os
-laboratórios permanecem preservados e independentes.
+Projeto de disciplina para explorar instrumentação do kernel Linux com eBPF,
+suportando **NixOS, Arch Linux (e derivados) e Ubuntu/Debian**. O fluxo ativo é
+**coletores → coordenador → HTTP (`GET /api/metrics` JSON e `GET /metrics` Prometheus) → Prometheus → Grafana**.
+O código ativo fica em `src/telemetria/` (e `src/controle/` para controle de acesso PAM),
+usando Python 3.11+ com biblioteca padrão e `libbpf`, sem dependências Python externas.
+`src/generated/`, `src/ebpf/` e os laboratórios permanecem preservados e independentes.
 
-## Execução Linux/NixOS
+## Instalação e execução (Arch Linux, Ubuntu e NixOS)
 
-Na raiz:
+Na raiz do repositório há um `Makefile` unificado e o script `scripts/install-deps.sh`,
+que detecta automaticamente a distribuição via `/etc/os-release`.
+
+### 1. Instalar dependências
+
+- **Arch Linux / Garuda / Manjaro / EndeavourOS:**
+  ```sh
+  make deps                   # build eBPF + módulo PAM (pacman)
+  make deps-observability     # opcional: instala também prometheus e grafana nativos
+  # ou, para usar Grafana/Prometheus em container:
+  make deps-docker
+  ```
+- **Ubuntu / Debian:**
+  ```sh
+  make deps                   # build eBPF + módulo PAM (apt)
+  make deps-docker            # recomendado no Ubuntu: Docker + Compose para Prometheus/Grafana
+  # ou make deps-observability (instala prometheus via apt e orienta Grafana nativo)
+  ```
+- **NixOS:**
+  ```sh
+  nix develop                 # shell completo: eBPF + controle PAM + Prometheus + Grafana
+  # ou somente telemetria:
+  nix develop 'path:.#telemetria'       # ou nix-shell src/telemetria/shell.nix
+  ```
+
+> **Dica (`--dry-run`):** execute `make deps-dry-run` para inspecionar os pacotes da sua distro sem alterar o sistema, ou `make detect-os` para verificar kernel, BTF e ferramentas disponíveis.
+
+### 2. Compilar e testar
 
 ```sh
-nix develop 'path:.#telemetria'       # ou nix-shell src/telemetria/shell.nix
-make -C src/telemetria check-native
-make -C src/telemetria build
-make -C src/telemetria test
-
-sudo env PYTHONPATH="$PWD/src" "$(command -v python3)" -m telemetria --interval 2
-# Em outro terminal:
-curl -s http://127.0.0.1:9108/api/metrics | python3 -m json.tool
+make check          # verifica clang (BPF), cc, libbpf, BTF e libsystemd
+make build          # compila loaders e 7 objetos .bpf.o (gera vmlinux.h via bpftool ou fallback libbpf)
+make test           # testes unitários da telemetria, /metrics e integridade dos dashboards Grafana
+make build-all      # compila telemetria + módulo PAM (src/controle)
+make test-all       # executa todos os testes (telemetria + controle PAM/D-Bus)
 ```
 
-Build exige clang com backend BPF, compilador C, make, pkg-config, libbpf e
-bpftool. O shell Nix fornece essas ferramentas. Execução exige root ou
-capacidades adequadas, BTF em `/sys/kernel/btf/vmlinux`, suporte a BPF,
-raw tracepoints e trampolins BPF/fexit. O alvo de desenvolvimento é Linux 6.18;
-hooks ausentes ou incompatíveis são sinalizados por categoria, sem adaptação
-legada. DRM depende de um driver que use `gpu_sched` e exponha os eventos
-`drm_sched_job_queue/run/done`. `nvidia-smi` é opcional e vem do driver do host.
+### 3. Executar telemetria e Grafana
 
-Opções: `--interval`, `--host`, `--port`, `--helper /caminho/cpu_usage` e
+- **Tudo junto (compila, sobe Prometheus + Grafana e inicia a telemetria com `sudo`):**
+  ```sh
+  make up
+  ```
+- **Ou em terminais separados:**
+  ```sh
+  # Terminal 1 — Prometheus + Grafana (auto-detecta nativo ou Docker/Podman Compose):
+  make stack-up        # ou explicitamente: make stack-native | make stack-docker
+
+  # Terminal 2 — Agente eBPF (precisa de root/CAP_BPF para anexar os programas):
+  make run             # equivale a: sudo env PYTHONPATH="$PWD/src" python3 -m telemetria --interval 2
+  # Para testar apenas API/sysfs/Grafana sem root:
+  make run-unprivileged
+  ```
+- **Endpoints locais:**
+  - **Grafana:** `http://127.0.0.1:3000` (abre direto no dashboard **Monix — Visão Geral (eBPF)**; acesso local de leitura habilitado em loopback, login admin configurável via `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`, padrão local `admin` / `monix-local-admin`)
+  - **Prometheus:** `http://127.0.0.1:9090`
+  - **JSON snapshot:** `curl -s http://127.0.0.1:9108/api/metrics | python3 -m json.tool`
+  - **Exposição Prometheus:** `curl -s http://127.0.0.1:9108/metrics`
+  - **Encerrar stack:** `make stack-down`
+
+## Dashboards Grafana (Visão Geral + Expansão para Visões Específicas)
+
+Os dashboards são provisionados automaticamente em `config/grafana/dashboards/` na pasta **Monix**:
+
+| Dashboard | UID | Conteúdo |
+| --- | --- | --- |
+| **Monix — Visão Geral (eBPF)** | `monix-overview` | Painel inicial com as **principais métricas** (CPU %, RAM %, Disco Máx %, Temp Máx °C, GPU %, Coletores Ativos + tendências), **6 seções colapsáveis** para expandir inline sem sair da tela e **atalhos nos cartões/topo** para as visões dedicadas |
+| **Monix — CPU** | `monix-cpu` | Uso total e por núcleo (`sched_switch`), filtro `$core`, ranking instantâneo e pico/média |
+| **Monix — Memória & Páginas** | `monix-memory` | Breakdown da RAM (`si_meminfo`/`si_mem_available`), taxa de páginas alocadas/liberadas (`mm_page_*`) e volume equivalente em B/s |
+| **Monix — Armazenamento & Block I/O** | `monix-storage-io` | Throughput (B/s), IOPS, latência média (ms), erros e perdas BPF por `$device`, ocupação de filesystems (`fd_statfs`) por `$mountpoint` e inventário bruto de blocos |
+| **Monix — Térmica & GPU** | `monix-thermal-gpu` | Zonas térmicas eBPF + idade do último evento, sensores `hwmon` por `$chip`, utilização/temperatura/ventoinhas DRM & NVIDIA e taxa de jobs do escalonador DRM (`gpu_sched`) |
+
+## Requisitos de build e kernel
+
+Build exige `clang` com backend BPF, compilador C (`gcc`/`cc`), `make`, `pkg-config`,
+`libbpf` (headers + biblioteca), `elfutils`, `zlib` e Python 3.11+. O `bpftool` é usado
+quando instalado; se estiver ausente (comum em kernels customizados/HWE no Ubuntu ou Arch
+sem o pacote `bpf`), o Makefile compila automaticamente `build/btf_dump_c` com `libbpf`
+para gerar `build/vmlinux.h` a partir de `/sys/kernel/btf/vmlinux`.
+
+Execução com eBPF exige root ou capacidades adequadas, BTF em `/sys/kernel/btf/vmlinux`,
+suporte a BPF, raw tracepoints e trampolins BPF/fexit. Hooks ausentes ou incompatíveis
+são sinalizados por categoria, sem fallback silencioso. DRM depende de driver com
+`gpu_sched` (`drm_sched_job_queue/run/done`). `nvidia-smi` é opcional e vem do driver do host.
+
+Opções do agente: `--interval`, `--host`, `--port`, `--helper /caminho/cpu_usage` e
 `--observer-helper /caminho/observador`. Os objetos `.bpf.o` ficam ao lado dos
 loaders. Ctrl+C/SIGTERM fecha servidor, worker, processos e links BPF; não há
-objetos pinados. `make -C src/telemetria clean` remove o build novo.
+objetos pinados. `make clean` remove os builds de `src/telemetria` e `src/controle`.
 
 ## Fontes das métricas
 
@@ -54,32 +119,17 @@ objetos pinados. `make -C src/telemetria clean` remove o build novo.
 Para amostrar memória, o loader lê `/proc/meminfo` **somente como disparo** das
 funções instrumentadas e descarta o texto. Para filesystems, chama `fstatfs`
 e descarta a estrutura recebida em espaço de usuário. Em ambos os casos os
-valores publicados vêm exclusivamente dos mapas BPF. Esses disparos continuam
-usando interfaces Linux: o objetivo é estudar eBPF, não eliminar o userspace.
+valores publicados vêm exclusivamente dos mapas BPF.
 Detalhes, mapas e limites: [coletores eBPF](src/telemetria/coletores/ebpf/README.md).
 
 Cada categoria tem `source`, `status`, `data`, `error`. Leituras ausentes ficam
-`null`; estados: `available`, `partial`, `unavailable`, `pending`, `error`.
-Contadores de eventos são cumulativos desde o attach. Zonas sem eventos ficam
-pendentes; leituras antigas são invalidadas após `max(15, 3 × intervalo)` segundos.
-HTTP retorna 503 antes do primeiro snapshot e 200 depois, inclusive com falhas
-explicadas no JSON. O intervalo é uma espera após cada ciclo; não há histórico.
+`null` (e não são fabricadas como zero no `/metrics` Prometheus); estados:
+`available`, `partial`, `unavailable`, `pending`, `error`. HTTP retorna 503 antes
+do primeiro snapshot e 200 depois, inclusive com falhas explicadas no JSON.
 
-## Validação e remoções
+## Validação
 
 ```sh
-make -C src/telemetria validate      # API e dados reais; relata falta de privilégios
-# Exige attach de CPU, memória, páginas, I/O e filesystems:
-sudo "$(command -v python3)" src/telemetria/tests/validar_host.py --require-ebpf
+make validate       # API JSON, /metrics Prometheus e SIGTERM (relata falta de privilégios)
+make validate-ebpf  # exige attach real de CPU, memória, páginas, I/O e filesystems (usa sudo)
 ```
-
-Removidos do fluxo ativo: CPU por procfs e sua opção de CLI, coletor Python de
-memória, leitura de espaço por `statvfs` e leitura de thermal zones por sysfs.
-Não há fallback de sistema para as operações migradas. Permanecem apenas
-fontes complementares sem substituto genérico equivalente implementado.
-
-Verificado: dois loaders C e sete objetos BPF compilaram; 13 testes passaram;
-relocações CO-RE conferidas contra o BTF do host. API real e SIGTERM validados.
-O carregamento dos programas retornou `EPERM`, corretamente exposto no JSON;
-`sudo` não interativo exige senha. **Attach e valores dos novos programas ainda
-precisam ser validados com privilégios**, pelo comando acima.

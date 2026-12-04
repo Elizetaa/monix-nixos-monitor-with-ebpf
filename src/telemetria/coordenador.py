@@ -7,6 +7,7 @@ import threading
 from datetime import datetime, timezone
 
 from .dados import resultado
+from .prometheus import render_prometheus
 from .coletores.ebpf.cpu import CpuEbpf
 from .coletores.ebpf.observador import Observador
 from .coletores.sistema import armazenamento, gpu, nvidia, temperatura
@@ -33,6 +34,7 @@ class Monitor:
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._payload = None
+        self._prometheus = None
         self._thread = None
 
     def start(self):
@@ -63,8 +65,10 @@ class Monitor:
                 snapshot["memory_usage"] = uso_memoria(snapshot["memory"])
                 snapshot["timestamp"] = datetime.now(timezone.utc).isoformat()
                 payload = json.dumps(snapshot, ensure_ascii=False, allow_nan=False).encode()
+                prometheus_payload = render_prometheus(snapshot)
                 with self._lock:
                     self._payload = payload
+                    self._prometheus = prometheus_payload
                 if self._stop.wait(self.interval):
                     break
         finally:
@@ -76,6 +80,10 @@ class Monitor:
     def snapshot(self):
         with self._lock:
             return self._payload
+
+    def prometheus(self):
+        with self._lock:
+            return self._prometheus
 
     def stop(self):
         self._stop.set()
