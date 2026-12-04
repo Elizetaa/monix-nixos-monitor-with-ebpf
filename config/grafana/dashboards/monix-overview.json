@@ -1,10 +1,11 @@
 {
   "uid": "monix-overview",
-  "title": "Monix — Visão Geral (eBPF)",
-  "description": "Principais métricas do host com seções expansíveis inline e atalhos para dashboards específicos (CPU, Memória, Armazenamento/I/O, Térmica/GPU).",
+  "title": "Monix — Um Computador (Visão Geral)",
+  "description": "Principais métricas de um único computador selecionado em $hostname, com seções expansíveis inline e atalhos para vistas dedicadas.",
   "tags": [
     "monix",
     "ebpf",
+    "host",
     "overview"
   ],
   "timezone": "browser",
@@ -30,7 +31,16 @@
   },
   "links": [
     {
-      "title": "● Visão Geral",
+      "title": "Todos os Computadores (Lab)",
+      "type": "link",
+      "url": "/d/monix-lab",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "● Um Computador (Visão Geral)",
       "type": "link",
       "url": "/d/monix-overview",
       "icon": "dashboard",
@@ -79,7 +89,7 @@
     "list": [
       {
         "name": "hostname",
-        "label": "Host",
+        "label": "Computador",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -103,7 +113,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Principais Métricas — Clique nos cartões ou expanda as seções abaixo para visão específica",
+      "title": "Computador Individual ($hostname) — Principais Métricas (clique nos cartões ou expanda abaixo)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -584,7 +594,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "Tendência Principal — CPU & Memória RAM (%)",
-      "description": "Acompanhamento contínuo dos dois indicadores centrais do sistema.",
+      "description": "Acompanhamento contínuo dos dois indicadores centrais do computador selecionado.",
       "datasource": {
         "type": "prometheus",
         "uid": "monix-prometheus"
@@ -1801,7 +1811,8 @@
                   "__name__": true,
                   "instance": true,
                   "job": true,
-                  "hostname": true
+                  "hostname": true,
+                  "lab": true
                 },
                 "indexByName": {
                   "category": 0,

@@ -1,10 +1,11 @@
 {
   "uid": "monix-thermal-gpu",
   "title": "Monix — Térmica & GPU (eBPF / DRM / hwmon)",
-  "description": "Visão detalhada de zonas térmicas eBPF, sensores hwmon, GPUs DRM/NVIDIA e eventos do escalonador gpu_sched.",
+  "description": "Visão detalhada de zonas térmicas eBPF, sensores hwmon, GPUs DRM/NVIDIA e eventos do escalonador gpu_sched de um computador.",
   "tags": [
     "monix",
     "ebpf",
+    "host",
     "thermal",
     "gpu"
   ],
@@ -31,7 +32,16 @@
   },
   "links": [
     {
-      "title": "Visão Geral",
+      "title": "Todos os Computadores (Lab)",
+      "type": "link",
+      "url": "/d/monix-lab",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Um Computador (Visão Geral)",
       "type": "link",
       "url": "/d/monix-overview",
       "icon": "dashboard",
@@ -80,7 +90,7 @@
     "list": [
       {
         "name": "hostname",
-        "label": "Host",
+        "label": "Computador",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -133,7 +143,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Térmica — Zonas eBPF (thermal_temperature) & Sensores hwmon (sysfs)",
+      "title": "Térmica — $hostname (Zonas eBPF thermal_temperature & Sensores hwmon)",
       "collapsed": false,
       "gridPos": {
         "x": 0,

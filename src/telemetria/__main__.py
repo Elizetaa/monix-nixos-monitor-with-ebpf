@@ -15,11 +15,12 @@ def main():
     parser.add_argument("--observer-helper", type=Path, help="Caminho do loader observador")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=9108)
+    parser.add_argument("--hostname", help="Nome lógico do computador nas métricas (padrão: hostname do SO)")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("Porta deve estar entre 1 e 65535")
     try:
-        monitor = Monitor(args.interval, args.helper, args.observer_helper)
+        monitor = Monitor(args.interval, args.helper, args.observer_helper, hostname=args.hostname)
     except ValueError as exc:
         parser.error(str(exc))
     stop = threading.Event()

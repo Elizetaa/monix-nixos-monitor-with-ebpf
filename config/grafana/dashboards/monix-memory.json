@@ -1,10 +1,11 @@
 {
   "uid": "monix-memory",
   "title": "Monix — Memória & Páginas (eBPF)",
-  "description": "Visão detalhada de RAM via fexit (si_meminfo / si_mem_available) e atividade de páginas via raw tracepoints mm_page_*.",
+  "description": "Visão detalhada de RAM e atividade de páginas de um computador.",
   "tags": [
     "monix",
     "ebpf",
+    "host",
     "memory"
   ],
   "timezone": "browser",
@@ -30,7 +31,16 @@
   },
   "links": [
     {
-      "title": "Visão Geral",
+      "title": "Todos os Computadores (Lab)",
+      "type": "link",
+      "url": "/d/monix-lab",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Um Computador (Visão Geral)",
       "type": "link",
       "url": "/d/monix-overview",
       "icon": "dashboard",
@@ -79,7 +89,7 @@
     "list": [
       {
         "name": "hostname",
-        "label": "Host",
+        "label": "Computador",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -103,7 +113,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Resumo de Memória RAM (eBPF fexit/si_meminfo & si_mem_available)",
+      "title": "Resumo de Memória RAM — $hostname (eBPF fexit/si_meminfo & si_mem_available)",
       "collapsed": false,
       "gridPos": {
         "x": 0,

@@ -10,6 +10,7 @@ services:
       - --web.listen-address=127.0.0.1:9090
     volumes:
       - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/targets:/etc/prometheus/targets:ro
       - monix-prometheus-data:/prometheus
     restart: unless-stopped
 
@@ -17,12 +18,12 @@ services:
     image: ${GRAFANA_IMAGE:-grafana/grafana:13.2.3}
     network_mode: host
     environment:
-      GF_SERVER_HTTP_ADDR: 127.0.0.1
-      GF_SERVER_HTTP_PORT: '3000'
+      GF_SERVER_HTTP_ADDR: ${GRAFANA_HTTP_ADDR:-127.0.0.1}
+      GF_SERVER_HTTP_PORT: ${GRAFANA_HTTP_PORT:-3000}
       GF_USERS_ALLOW_SIGN_UP: 'false'
       GF_AUTH_ANONYMOUS_ENABLED: ${GF_AUTH_ANONYMOUS_ENABLED:-true}
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/monix-overview.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/monix-lab.json
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-monix-local-admin}
     volumes:

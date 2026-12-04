@@ -23,6 +23,7 @@ BPFTOOL ?= $(shell \
 INTERVAL ?= 2
 HOST ?= 127.0.0.1
 PORT ?= 9108
+HOSTNAME_OPT := $(if $(HOSTNAME_LABEL),--hostname "$(HOSTNAME_LABEL)",)
 SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
 
 .DEFAULT_GOAL := build
@@ -88,10 +89,10 @@ build/observador: coletores/ebpf/observador.c coletores/ebpf/metricas.h | build/
 	$(CC) $(CFLAGS) $(LIBBPF_CFLAGS) $< -o $@ $(LIBBPF_LIBS) -lm
 
 run:
-	PYTHONPATH="$(abspath ..)" $(PYTHON) -m telemetria --interval $(INTERVAL) --host $(HOST) --port $(PORT)
+	PYTHONPATH="$(abspath ..)" $(PYTHON) -m telemetria --interval $(INTERVAL) --host $(HOST) --port $(PORT) $(HOSTNAME_OPT)
 
 run-sudo:
-	$(SUDO) env PYTHONPATH="$(abspath ..)" "$(PYTHON)" -m telemetria --interval $(INTERVAL) --host $(HOST) --port $(PORT)
+	$(SUDO) env PYTHONPATH="$(abspath ..)" "$(PYTHON)" -m telemetria --interval $(INTERVAL) --host $(HOST) --port $(PORT) $(HOSTNAME_OPT)
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$(abspath ..)" $(PYTHON) -m unittest discover -s tests -v

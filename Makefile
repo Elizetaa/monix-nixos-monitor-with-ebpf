@@ -2,6 +2,9 @@
 INTERVAL ?= 2
 HOST ?= 127.0.0.1
 PORT ?= 9108
+HOSTNAME_LABEL ?=
+LAB ?= lab-01
+HOST_ADDR ?=
 STACK_MODE ?= auto
 VALIDAR_ARGS ?=
 SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
@@ -12,7 +15,8 @@ DISTRO := $(shell bash scripts/install-deps.sh --print-distro 2>/dev/null || ech
 .DEFAULT_GOAL := help
 .PHONY: help detect-os deps deps-observability deps-docker deps-dry-run \
         check build build-controle build-all test test-controle test-all \
-        validate validate-ebpf run run-unprivileged \
+        validate validate-ebpf run run-agent run-unprivileged \
+        lab-list lab-add lab-remove lab-check \
         stack-up stack-docker stack-native stack-down up clean
 
 help:
@@ -38,13 +42,20 @@ help:
 	@echo "  make validate-ebpf      valida attach real de eBPF (usa sudo)"
 	@echo ""
 	@echo "Execução e Grafana:"
-	@echo "  make run                executa telemetria com sudo (INTERVAL=$(INTERVAL) PORT=$(PORT))"
+	@echo "  make run                executa telemetria local com sudo (127.0.0.1:$(PORT))"
+	@echo "  make run-agent          executa agente de rede em 0.0.0.0:$(PORT) para PCs do lab"
 	@echo "  make run-unprivileged   executa telemetria sem sudo (sysfs + API + /metrics)"
 	@echo "  make stack-up           sobe Prometheus + Grafana (auto: nativo ou Docker/Podman)"
 	@echo "  make stack-docker       sobe Prometheus + Grafana via Docker/Podman Compose"
 	@echo "  make stack-native       sobe Prometheus + Grafana instalados localmente"
 	@echo "  make stack-down         encerra Prometheus + Grafana"
 	@echo "  make up                 compila, sobe Prometheus + Grafana e inicia telemetria"
+	@echo ""
+	@echo "Laboratório (múltiplos computadores):"
+	@echo "  make lab-list           lista computadores cadastrados em config/targets/lab.yml"
+	@echo "  make lab-add HOST_ADDR=192.168.1.11 LAB=lab-01   adiciona PC ao Prometheus (auto-reload 15s)"
+	@echo "  make lab-remove HOST_ADDR=192.168.1.11           remove PC da lista"
+	@echo "  make lab-check          testa conectividade /healthz em todos os PCs do lab"
 	@echo "  make clean              remove artefatos de compilação"
 
 detect-os:
@@ -98,10 +109,31 @@ validate-ebpf: build
 	$(SUDO) "$(PYTHON)" src/telemetria/tests/validar_host.py --require-ebpf $(VALIDAR_ARGS)
 
 run: build
-	@$(MAKE) --no-print-directory -C src/telemetria run-sudo INTERVAL=$(INTERVAL) HOST=$(HOST) PORT=$(PORT)
+	@$(MAKE) --no-print-directory -C src/telemetria run-sudo INTERVAL=$(INTERVAL) HOST=$(HOST) PORT=$(PORT) HOSTNAME_LABEL="$(HOSTNAME_LABEL)"
+
+run-agent: build
+	@$(MAKE) --no-print-directory -C src/telemetria run-sudo INTERVAL=$(INTERVAL) HOST=0.0.0.0 PORT=$(PORT) HOSTNAME_LABEL="$(HOSTNAME_LABEL)"
 
 run-unprivileged: build
-	@$(MAKE) --no-print-directory -C src/telemetria run INTERVAL=$(INTERVAL) HOST=$(HOST) PORT=$(PORT)
+	@$(MAKE) --no-print-directory -C src/telemetria run INTERVAL=$(INTERVAL) HOST=$(HOST) PORT=$(PORT) HOSTNAME_LABEL="$(HOSTNAME_LABEL)"
+
+lab-list:
+	@$(PYTHON) scripts/lab-targets.sh list
+
+lab-add:
+	@if [ -z "$(HOST_ADDR)" ]; then \
+		echo "Uso: make lab-add HOST_ADDR=\"192.168.1.11 192.168.1.12\" [LAB=lab-01]" >&2; exit 2; \
+	fi
+	@$(PYTHON) scripts/lab-targets.sh add $(HOST_ADDR) --lab "$(LAB)"
+
+lab-remove:
+	@if [ -z "$(HOST_ADDR)" ]; then \
+		echo "Uso: make lab-remove HOST_ADDR=192.168.1.11" >&2; exit 2; \
+	fi
+	@$(PYTHON) scripts/lab-targets.sh remove $(HOST_ADDR)
+
+lab-check:
+	@$(PYTHON) scripts/lab-targets.sh check
 
 stack-up:
 	@bash scripts/start.sh --mode $(STACK_MODE)

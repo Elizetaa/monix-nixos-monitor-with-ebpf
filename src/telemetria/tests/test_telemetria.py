@@ -185,11 +185,13 @@ time.sleep(30)
 """)
         frame = json.dumps(self.native_frame())
         observer = self.helper(f"import time\nprint({frame!r}, flush=True)\ntime.sleep(30)\n", "observador")
-        monitor = Monitor(.1, helper=cpu, observer_helper=observer, sys=self.sys)
+        monitor = Monitor(.1, helper=cpu, observer_helper=observer, sys=self.sys, hostname="lab01-pc07")
         monitor.start()
         self.addCleanup(monitor.stop)
         snapshot = aguardar(lambda: (s if (raw := monitor.snapshot()) and
                                     (s := json.loads(raw))["memory_usage"]["status"] == "available" else None))
+        self.assertEqual(snapshot["hostname"], "lab01-pc07")
+        self.assertIn(b'hostname="lab01-pc07"', monitor.prometheus())
         self.assertEqual(snapshot["memory_usage"]["data"]["usage_percent"], 60)
         self.assertEqual(snapshot["memory"]["source"], SOURCES["memory"])
         self.assertNotIn("memory_available", snapshot)
@@ -332,7 +334,7 @@ time.sleep(30)
         files = sorted(dash_dir.glob("*.json"))
         self.assertEqual(
             [p.name for p in files],
-            ["monix-cpu.json", "monix-memory.json", "monix-overview.json",
+            ["monix-cpu.json", "monix-lab.json", "monix-memory.json", "monix-overview.json",
              "monix-storage-io.json", "monix-thermal-gpu.json"],
         )
         dashboards = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in files}
@@ -374,6 +376,13 @@ time.sleep(30)
                     match = link_uid_re.match(link["url"])
                     self.assertIsNotNone(match, f"Link inválido em {name}: {link['url']}")
                     self.assertIn(match.group(1), uids, f"Destino ausente em {name}: {link['url']}")
+                for ov in p.get("fieldConfig", {}).get("overrides", []):
+                    for prop in ov.get("properties", []):
+                        if prop.get("id") == "links":
+                            for link in prop.get("value", []):
+                                match = link_uid_re.match(link["url"])
+                                self.assertIsNotNone(match, f"Override link inválido em {name}: {link['url']}")
+                                self.assertIn(match.group(1), uids, f"Destino ausente em {name}: {link['url']}")
             for var in dash.get("templating", {}).get("list", []):
                 for metric in metric_re.findall(var.get("definition", "")):
                     self.assertIn(metric, FAMILIES, f"Métrica desconhecida na variável de {name}: {metric}")
@@ -385,6 +394,31 @@ time.sleep(30)
         overview = dashboards["monix-overview"]
         collapsed_rows = [p for p in overview["panels"] if p.get("type") == "row" and p.get("collapsed")]
         self.assertGreaterEqual(len(collapsed_rows), 5)
+        lab = dashboards["monix-lab"]
+        lab_collapsed = [p for p in lab["panels"] if p.get("type") == "row" and p.get("collapsed")]
+        self.assertGreaterEqual(len(lab_collapsed), 3)
+
+    def test_lab_targets_script_add_list_remove(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        script = repo_root / "scripts/lab-targets.sh"
+        targets_file = self.root / "lab.yml"
+        subprocess.run([os.sys.executable, str(script), "--file", str(targets_file),
+                        "add", "192.168.10.11", "192.168.10.12:9200", "--lab", "lab-01"], check=True)
+        subprocess.run([os.sys.executable, str(script), "--file", str(targets_file),
+                        "add", "192.168.20.5", "--lab", "lab-02"], check=True)
+        listed = subprocess.run([os.sys.executable, str(script), "--file", str(targets_file), "list"],
+                                capture_output=True, text=True, check=True).stdout
+        self.assertIn("lab-01", listed)
+        self.assertIn("192.168.10.11:9108", listed)
+        self.assertIn("192.168.10.12:9200", listed)
+        self.assertIn("lab-02", listed)
+        self.assertIn("192.168.20.5:9108", listed)
+        subprocess.run([os.sys.executable, str(script), "--file", str(targets_file),
+                        "remove", "192.168.10.11"], check=True)
+        listed_after = subprocess.run([os.sys.executable, str(script), "--file", str(targets_file), "list"],
+                                      capture_output=True, text=True, check=True).stdout
+        self.assertNotIn("192.168.10.11:9108", listed_after)
+        self.assertIn("192.168.10.12:9200", listed_after)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,25 @@
+# Template systemd para rodar o agente eBPF em cada computador do laboratório.
+# Instale no computador cliente (Arch Linux ou Ubuntu) após `make build`:
+#   sudo sed "s|__REPO_DIR__|$PWD|g" deploy/monix-telemetria.service \
+#     > /tmp/monix-telemetria.service
+#   sudo install -m 644 /tmp/monix-telemetria.service /etc/systemd/system/monix-telemetria.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now monix-telemetria
+#
+# Segurança: restrinja a porta TCP 9108 no firewall apenas ao IP do servidor Prometheus.
+
+[Unit]
+Description=Monix eBPF Telemetry Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO_DIR__
+Environment=PYTHONPATH=__REPO_DIR__/src
+ExecStart=/usr/bin/python3 -m telemetria --host 0.0.0.0 --port 9108 --interval 2
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,10 +1,11 @@
 {
   "uid": "monix-cpu",
   "title": "Monix — CPU (eBPF sched_switch)",
-  "description": "Visão detalhada de uso total e por núcleo via eBPF raw_tp/sched_switch.",
+  "description": "Visão detalhada de uso total e por núcleo de um computador via eBPF raw_tp/sched_switch.",
   "tags": [
     "monix",
     "ebpf",
+    "host",
     "cpu"
   ],
   "timezone": "browser",
@@ -30,7 +31,16 @@
   },
   "links": [
     {
-      "title": "Visão Geral",
+      "title": "Todos os Computadores (Lab)",
+      "type": "link",
+      "url": "/d/monix-lab",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Um Computador (Visão Geral)",
       "type": "link",
       "url": "/d/monix-overview",
       "icon": "dashboard",
@@ -79,7 +89,7 @@
     "list": [
       {
         "name": "hostname",
-        "label": "Host",
+        "label": "Computador",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -132,7 +142,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Resumo de CPU (eBPF raw_tp/sched_switch)",
+      "title": "Resumo de CPU — $hostname (eBPF raw_tp/sched_switch)",
       "collapsed": false,
       "gridPos": {
         "x": 0,

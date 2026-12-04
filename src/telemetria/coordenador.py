@@ -26,11 +26,12 @@ def uso_memoria(kernel):
 
 
 class Monitor:
-    def __init__(self, interval=2, helper=None, observer_helper=None, sys=Path("/sys")):
+    def __init__(self, interval=2, helper=None, observer_helper=None, sys=Path("/sys"), hostname=None):
         if not math.isfinite(interval) or not 0 < interval <= 86400:
             raise ValueError("Intervalo deve ser finito, > 0 e <= 86400 segundos")
         self.interval, self.helper, self.observer_helper = interval, helper, observer_helper
         self.sys = sys
+        self.hostname = hostname or socket.gethostname()
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._payload = None
@@ -55,7 +56,7 @@ class Monitor:
         }
         try:
             while not self._stop.is_set():
-                snapshot = {"hostname": socket.gethostname(), "interval_seconds": self.interval,
+                snapshot = {"hostname": self.hostname, "interval_seconds": self.interval,
                             **observer.collect()}
                 for name, (source, collect) in collectors.items():
                     try:

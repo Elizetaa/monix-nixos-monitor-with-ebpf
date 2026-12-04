@@ -300,11 +300,13 @@ PY
     grafana_cmd+=(server)
   fi
 
+  GF_SERVER_HTTP_ADDR="${GRAFANA_HTTP_ADDR:-127.0.0.1}" \
+  GF_SERVER_HTTP_PORT="${GRAFANA_HTTP_PORT:-3000}" \
   GF_PATHS_DATA="$RUNTIME_DIR/grafana/data" \
   GF_PATHS_LOGS="$RUNTIME_DIR/grafana/log" \
   GF_PATHS_PLUGINS="$RUNTIME_DIR/grafana/plugins" \
   GF_PATHS_PROVISIONING="$RUNTIME_DIR/provisioning" \
-  GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH="$REPO_ROOT/config/grafana/dashboards/monix-overview.json" \
+  GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH="$REPO_ROOT/config/grafana/dashboards/monix-lab.json" \
   GF_AUTH_ANONYMOUS_ENABLED="${GF_AUTH_ANONYMOUS_ENABLED:-true}" \
   GF_SECURITY_ADMIN_USER="${GRAFANA_ADMIN_USER:-admin}" \
   GF_SECURITY_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-monix-local-admin}" \
@@ -339,10 +341,14 @@ run_telemetry() {
 }
 
 print_urls() {
+  local gf_addr="${GRAFANA_HTTP_ADDR:-127.0.0.1}"
+  local gf_port="${GRAFANA_HTTP_PORT:-3000}"
   cat <<EOF
 === Monix Observability Stack ($RESOLVED_MODE) ===
-  Grafana    : http://127.0.0.1:3000  (Dashboard inicial: Monix — Visão Geral)
-  Prometheus : http://127.0.0.1:9090
+  Grafana    : http://${gf_addr}:${gf_port}
+               - Todos os computadores (Lab): http://${gf_addr}:${gf_port}/d/monix-lab
+               - Um computador (Individual) : http://${gf_addr}:${gf_port}/d/monix-overview
+  Prometheus : http://127.0.0.1:9090 (targets: config/targets/lab.yml)
   Telemetria : http://${HOST}:${PORT}/api/metrics  |  http://${HOST}:${PORT}/metrics
   Admin      : usuário ${GRAFANA_ADMIN_USER:-admin} | senha via GRAFANA_ADMIN_PASSWORD (padrão local: monix-local-admin)
 EOF

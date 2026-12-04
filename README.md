@@ -63,20 +63,49 @@ make test-all       # executa todos os testes (telemetria + controle PAM/D-Bus)
   make run-unprivileged
   ```
 - **Endpoints locais:**
-  - **Grafana:** `http://127.0.0.1:3000` (abre direto no dashboard **Monix — Visão Geral (eBPF)**; acesso local de leitura habilitado em loopback, login admin configurável via `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`, padrão local `admin` / `monix-local-admin`)
+  - **Grafana:** `http://127.0.0.1:3000` (abre em **Monix — Laboratório (Todos os Computadores)**; clique em qualquer PC para abrir **Um Computador**; acesso de leitura habilitado em loopback, login admin configurável via `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`, padrão local `admin` / `monix-local-admin`)
   - **Prometheus:** `http://127.0.0.1:9090`
   - **JSON snapshot:** `curl -s http://127.0.0.1:9108/api/metrics | python3 -m json.tool`
   - **Exposição Prometheus:** `curl -s http://127.0.0.1:9108/metrics`
   - **Encerrar stack:** `make stack-down`
 
-## Dashboards Grafana (Visão Geral + Expansão para Visões Específicas)
+## Uso em Laboratório (Vários Computadores)
+
+O Monix suporta um **servidor central** (rodando Prometheus + Grafana) coletando
+vários **computadores clientes** no laboratório (Arch, Ubuntu ou NixOS).
+
+1. **Em cada computador do laboratório (clientes):**
+   ```sh
+   make deps && make build
+   # Executa o agente ouvindo na rede (0.0.0.0:9108); opcionalmente fixe o nome lógico:
+   make run-agent HOSTNAME_LABEL=lab01-pc01
+   ```
+   Para iniciar automaticamente com o sistema, use o template systemd em
+   `deploy/monix-telemetria.service` (restrinja a porta TCP `9108` no firewall apenas ao IP do servidor Prometheus).
+
+2. **No servidor central (Prometheus + Grafana):**
+   Cadastre os PCs do laboratório em `config/targets/lab.yml` (o Prometheus recarrega
+   automaticamente a cada **15 segundos**, sem precisar reiniciar):
+   ```sh
+   make lab-add HOST_ADDR="192.168.10.11 192.168.10.12 192.168.10.13" LAB=lab-01
+   make lab-list       # lista os PCs cadastrados
+   make lab-check      # testa /healthz em todos os PCs
+   make lab-remove HOST_ADDR=192.168.10.13
+   ```
+   Para acessar o Grafana de outra máquina da rede do laboratório:
+   ```sh
+   GRAFANA_HTTP_ADDR=0.0.0.0 make stack-up
+   ```
+
+## Dashboards Grafana (Todos os Computadores + Um Computador)
 
 Os dashboards são provisionados automaticamente em `config/grafana/dashboards/` na pasta **Monix**:
 
 | Dashboard | UID | Conteúdo |
 | --- | --- | --- |
-| **Monix — Visão Geral (eBPF)** | `monix-overview` | Painel inicial com as **principais métricas** (CPU %, RAM %, Disco Máx %, Temp Máx °C, GPU %, Coletores Ativos + tendências), **6 seções colapsáveis** para expandir inline sem sair da tela e **atalhos nos cartões/topo** para as visões dedicadas |
-| **Monix — CPU** | `monix-cpu` | Uso total e por núcleo (`sched_switch`), filtro `$core`, ranking instantâneo e pico/média |
+| **Monix — Laboratório (Todos os Computadores)** | `monix-lab` | Painel inicial da frota: PCs online/offline, médias/picos do lab, **tabela clicável** com todos os computadores (clique no nome de um PC para abrir sua visão individual), gráficos comparativos, rankings e seções expansíveis por subsistema |
+| **Monix — Um Computador (Visão Geral)** | `monix-overview` | Visão de **um único computador** (seletor `Computador` no topo): principais métricas (CPU %, RAM %, Disco Máx %, Temp Máx °C, GPU %, Coletores Ativos + tendências), **6 seções colapsáveis** inline e atalhos para vistas dedicadas |
+| **Monix — CPU** | `monix-cpu` | Uso total e por núcleo (`sched_switch`) de um PC, filtro `$core` e ranking por núcleo |
 | **Monix — Memória & Páginas** | `monix-memory` | Breakdown da RAM (`si_meminfo`/`si_mem_available`), taxa de páginas alocadas/liberadas (`mm_page_*`) e volume equivalente em B/s |
 | **Monix — Armazenamento & Block I/O** | `monix-storage-io` | Throughput (B/s), IOPS, latência média (ms), erros e perdas BPF por `$device`, ocupação de filesystems (`fd_statfs`) por `$mountpoint` e inventário bruto de blocos |
 | **Monix — Térmica & GPU** | `monix-thermal-gpu` | Zonas térmicas eBPF + idade do último evento, sensores `hwmon` por `$chip`, utilização/temperatura/ventoinhas DRM & NVIDIA e taxa de jobs do escalonador DRM (`gpu_sched`) |

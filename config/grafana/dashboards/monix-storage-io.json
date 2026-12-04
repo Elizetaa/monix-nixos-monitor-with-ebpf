@@ -1,10 +1,11 @@
 {
   "uid": "monix-storage-io",
   "title": "Monix — Armazenamento & Block I/O (eBPF)",
-  "description": "Visão detalhada de Block I/O (throughput, IOPS, latência, erros), filesystems via fd_statfs e inventário bruto de blocos.",
+  "description": "Visão detalhada de Block I/O, filesystems via fd_statfs e inventário bruto de blocos de um computador.",
   "tags": [
     "monix",
     "ebpf",
+    "host",
     "storage",
     "io"
   ],
@@ -31,7 +32,16 @@
   },
   "links": [
     {
-      "title": "Visão Geral",
+      "title": "Todos os Computadores (Lab)",
+      "type": "link",
+      "url": "/d/monix-lab",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Um Computador (Visão Geral)",
       "type": "link",
       "url": "/d/monix-overview",
       "icon": "dashboard",
@@ -80,7 +90,7 @@
     "list": [
       {
         "name": "hostname",
-        "label": "Host",
+        "label": "Computador",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -162,7 +172,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Resumo de Armazenamento & Block I/O (eBPF block_rq & fd_statfs)",
+      "title": "Resumo de Armazenamento & Block I/O — $hostname (eBPF block_rq & fd_statfs)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
