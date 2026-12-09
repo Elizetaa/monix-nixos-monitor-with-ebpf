@@ -1,0 +1,15 @@
+# Computadores do laboratório monitorados pelo Prometheus.
+# Alterações aqui são recarregadas automaticamente a cada 15s (sem reiniciar o Prometheus).
+# Use também: make lab-add HOST_ADDR=192.168.1.11:9108 LAB=lab-01
+- targets:
+    - 127.0.0.1:9108
+  labels:
+    lab: local
+
+# Exemplo para vários computadores em um laboratório:
+# - targets:
+#     - 192.168.10.11:9108
+#     - 192.168.10.12:9108
+#     - 192.168.10.13:9108
+#   labels:
+#     lab: lab-01

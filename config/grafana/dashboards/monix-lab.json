@@ -1,0 +1,1994 @@
+{
+  "uid": "monix-lab",
+  "title": "Monix — Laboratório (Todos os Computadores)",
+  "description": "Visão consolidada de todos os computadores do laboratório com tabela clicável para abrir o dashboard individual de qualquer host.",
+  "tags": [
+    "monix",
+    "ebpf",
+    "lab",
+    "fleet"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "2s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "● Todos os Computadores (Lab)",
+      "type": "link",
+      "url": "/d/monix-lab",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Um Computador (Visão Geral)",
+      "type": "link",
+      "url": "/d/monix-overview",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "CPU",
+      "type": "link",
+      "url": "/d/monix-cpu",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Memória",
+      "type": "link",
+      "url": "/d/monix-memory",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Armazenamento & I/O",
+      "type": "link",
+      "url": "/d/monix-storage-io",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "Térmica & GPU",
+      "type": "link",
+      "url": "/d/monix-thermal-gpu",
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "lab",
+        "label": "Laboratório",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "monix-prometheus"
+        },
+        "definition": "label_values(up{job=\"monix\"}, lab)",
+        "query": {
+          "query": "label_values(up{job=\"monix\"}, lab)",
+          "refId": "Var_lab"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "hosts",
+        "label": "Computadores",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "monix-prometheus"
+        },
+        "definition": "label_values(monix_collector_available{job=\"monix\",lab=~\"$lab\"}, hostname)",
+        "query": {
+          "query": "label_values(monix_collector_available{job=\"monix\",lab=~\"$lab\"}, hostname)",
+          "refId": "Var_hosts"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Laboratório — Visão Consolidada de Todos os Computadores",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Computadores Online",
+      "description": "Targets de config/targets/lab.yml respondendo ao Prometheus.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "count(up{job=\"monix\",lab=~\"$lab\"} == 1) or vector(0)",
+          "legendFormat": "Online",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Computadores Offline",
+      "description": "Targets cadastrados sem resposta.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "count(up{job=\"monix\",lab=~\"$lab\"} == 0) or vector(0)",
+          "legendFormat": "Offline",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "CPU Média do Lab",
+      "description": "Média de uso de CPU entre os computadores selecionados.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "avg(monix_cpu_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "CPU Média",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "RAM Média do Lab",
+      "description": "Média de uso de RAM entre os computadores selecionados.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "avg(monix_memory_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "RAM Média",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Maior Uso de Disco",
+      "description": "Maior ocupação de filesystem em todo o laboratório.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max(monix_filesystem_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "Disco Máx",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 92
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Temp. Máxima no Lab",
+      "description": "Maior temperatura registrada no laboratório.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max(monix_thermal_zone_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}) or max(monix_hwmon_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "Temp Máx",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Todos os Computadores — Clique no nome do computador para abrir o dashboard individual",
+      "description": "Visão consolidada por host. Cada linha mostra os principais indicadores e abre a visão individual ao clicar no nome do computador.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max by (hostname, lab, instance) (monix_scrape_interval_seconds{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max by (hostname) (monix_cpu_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max by (hostname) (monix_memory_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max by (hostname) (monix_filesystem_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max by (hostname) (monix_thermal_zone_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}) or max by (hostname) (monix_hwmon_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "max by (hostname) (monix_gpu_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}) or max by (hostname) (monix_gpu_nvidia_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "sum by (hostname) (monix_collector_available{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "hostname",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Value #A": true
+            },
+            "indexByName": {
+              "hostname": 0,
+              "lab": 1,
+              "instance": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8
+            },
+            "renameByName": {
+              "hostname": "Computador",
+              "lab": "Lab",
+              "instance": "Endereço",
+              "Value #B": "CPU %",
+              "Value #C": "RAM %",
+              "Value #D": "Disco Máx %",
+              "Value #E": "Temp Máx °C",
+              "Value #F": "GPU %",
+              "Value #G": "Coletores Ativos"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Computador"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Abrir dashboard de ${__value.raw}",
+                    "url": "/d/monix-overview?${__url_time_range}&var-hostname=${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 75
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAM %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 75
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disco Máx %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "red",
+                      "value": 92
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temp Máx °C"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 75
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "red",
+                      "value": 95
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coletores Ativos"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 4
+                    },
+                    {
+                      "color": "green",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Computador",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "CPU (%) — Todos os Computadores",
+      "description": "Comparação temporal de CPU no laboratório. Clique em uma série para abrir o host.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "monix_cpu_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}",
+          "legendFormat": "{{hostname}}",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "links": [
+            {
+              "title": "Abrir dashboard individual de ${__field.labels.hostname}",
+              "url": "/d/monix-overview?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Memória RAM (%) — Todos os Computadores",
+      "description": "Comparação temporal de RAM no laboratório. Clique em uma série para abrir o host.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "monix_memory_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}",
+          "legendFormat": "{{hostname}}",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "links": [
+            {
+              "title": "Abrir dashboard individual de ${__field.labels.hostname}",
+              "url": "/d/monix-overview?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "Ranking de CPU por Computador (%)",
+      "description": "Clique em um computador para abrir sua visão detalhada de CPU.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "sort_desc(monix_cpu_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "{{hostname}}",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "links": [
+            {
+              "title": "Abrir CPU de ${__field.labels.hostname}",
+              "url": "/d/monix-cpu?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto"
+      }
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Ranking de RAM por Computador (%)",
+      "description": "Clique em um computador para abrir sua visão detalhada de Memória.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "sort_desc(monix_memory_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+          "legendFormat": "{{hostname}}",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "links": [
+            {
+              "title": "Abrir Memória de ${__field.labels.hostname}",
+              "url": "/d/monix-memory?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto"
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Ranking de Temperatura por Computador (°C)",
+      "description": "Clique em um computador para abrir sua visão de Térmica & GPU.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "monix-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "expr": "sort_desc(max by (hostname) (monix_thermal_zone_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}) or max by (hostname) (monix_hwmon_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}))",
+          "legendFormat": "{{hostname}}",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "noValue": "Indisponível",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "min": 0,
+          "max": 110,
+          "links": [
+            {
+              "title": "Abrir Térmica & GPU de ${__field.labels.hostname}",
+              "url": "/d/monix-thermal-gpu?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+              "targetBlank": false
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "auto"
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Armazenamento & Block I/O — Expandir comparativo do laboratório",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 21,
+          "type": "bargauge",
+          "title": "Maior Uso de Disco por Computador (%)",
+          "description": "Percentual do filesystem mais cheio em cada PC.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 10,
+            "h": 7
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "monix-prometheus"
+              },
+              "expr": "sort_desc(max by (hostname) (monix_filesystem_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}))",
+              "legendFormat": "{{hostname}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 1,
+              "noValue": "Indisponível",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 75
+                  },
+                  {
+                    "color": "red",
+                    "value": 90
+                  }
+                ]
+              },
+              "min": 0,
+              "max": 100,
+              "links": [
+                {
+                  "title": "Abrir Armazenamento & I/O de ${__field.labels.hostname}",
+                  "url": "/d/monix-storage-io?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": ""
+            },
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "auto"
+          }
+        },
+        {
+          "id": 22,
+          "type": "timeseries",
+          "title": "Block I/O Total por Computador (B/s)",
+          "description": "Soma de leitura e escrita concluídas via eBPF por host.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "gridPos": {
+            "x": 10,
+            "y": 28,
+            "w": 14,
+            "h": 7
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "monix-prometheus"
+              },
+              "expr": "sum by (hostname) (rate(monix_block_io_completed_bytes_total{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}[$__rate_interval]))",
+              "legendFormat": "{{hostname}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "decimals": 1,
+              "noValue": "Indisponível",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "spanNulls": false,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "min": 0,
+              "links": [
+                {
+                  "title": "Abrir Armazenamento & I/O de ${__field.labels.hostname}",
+                  "url": "/d/monix-storage-io?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            },
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true,
+              "calcs": [
+                "lastNotNull",
+                "mean",
+                "max"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "row",
+      "title": "Térmica & GPU — Expandir comparativo do laboratório",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 31,
+          "type": "timeseries",
+          "title": "Temperatura Máxima por Computador (°C)",
+          "description": "Evolução térmica do sensor mais quente de cada host.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 29,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "monix-prometheus"
+              },
+              "expr": "max by (hostname) (monix_thermal_zone_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}) or max by (hostname) (monix_hwmon_temperature_celsius{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"})",
+              "legendFormat": "{{hostname}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "decimals": 1,
+              "noValue": "Indisponível",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "fillOpacity": 12,
+                "gradientMode": "opacity",
+                "spanNulls": false,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "links": [
+                {
+                  "title": "Abrir Térmica & GPU de ${__field.labels.hostname}",
+                  "url": "/d/monix-thermal-gpu?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            },
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true,
+              "calcs": [
+                "lastNotNull",
+                "mean",
+                "max"
+              ]
+            }
+          }
+        },
+        {
+          "id": 32,
+          "type": "bargauge",
+          "title": "Uso de GPU por Computador (%)",
+          "description": "Maior uso DRM ou NVIDIA por host (quando disponível).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 29,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "monix-prometheus"
+              },
+              "expr": "sort_desc(max by (hostname) (monix_gpu_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}) or max by (hostname) (monix_gpu_nvidia_usage_percent{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}))",
+              "legendFormat": "{{hostname}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 1,
+              "noValue": "Indisponível",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 75
+                  },
+                  {
+                    "color": "red",
+                    "value": 90
+                  }
+                ]
+              },
+              "min": 0,
+              "max": 100,
+              "links": [
+                {
+                  "title": "Abrir Térmica & GPU de ${__field.labels.hostname}",
+                  "url": "/d/monix-thermal-gpu?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": ""
+            },
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "auto"
+          }
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "row",
+      "title": "Conectividade & Saúde — Expandir targets online/offline e coletores",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 41,
+          "type": "table",
+          "title": "Targets Prometheus (Computadores Online e Offline)",
+          "description": "Mostra todos os computadores cadastrados em config/targets/lab.yml, inclusive desligados ou inacessíveis.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 30,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "monix-prometheus"
+              },
+              "expr": "up{job=\"monix\",lab=~\"$lab\"}",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "__name__": true,
+                  "job": true
+                },
+                "indexByName": {
+                  "lab": 0,
+                  "instance": 1,
+                  "Value": 2
+                },
+                "renameByName": {
+                  "lab": "Lab",
+                  "instance": "Endereço",
+                  "Value": "Status"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Status"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "ONLINE",
+                            "color": "green"
+                          },
+                          "0": {
+                            "text": "OFFLINE",
+                            "color": "red"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Status",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": 42,
+          "type": "bargauge",
+          "title": "Coletores Ativos por Computador (de 12)",
+          "description": "Indica se o eBPF e os sensores estão ativos em cada host.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "monix-prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 30,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "monix-prometheus"
+              },
+              "expr": "sort(sum by (hostname) (monix_collector_available{job=\"monix\",lab=~\"$lab\",hostname=~\"$hosts\"}))",
+              "legendFormat": "{{hostname}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "Indisponível",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 4
+                  },
+                  {
+                    "color": "green",
+                    "value": 8
+                  }
+                ]
+              },
+              "min": 0,
+              "max": 12,
+              "links": [
+                {
+                  "title": "Abrir dashboard individual de ${__field.labels.hostname}",
+                  "url": "/d/monix-overview?${__url_time_range}&var-hostname=${__field.labels.hostname}",
+                  "targetBlank": false
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": ""
+            },
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "auto"
+          }
+        }
+      ]
+    }
+  ]
+}

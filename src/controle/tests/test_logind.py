@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import select
 import subprocess
+import tempfile
 import unittest
 from urllib.parse import quote
 
@@ -11,12 +12,15 @@ BUILD = Path(__file__).resolve().parents[1] / "build"
 
 class Logind(unittest.TestCase):
     def setUp(self):
-        runtime = BUILD / "runtime"
+        self.tmpdir = tempfile.TemporaryDirectory(prefix="monix-ctl-")
+        self.addCleanup(self.tmpdir.cleanup)
+        runtime = Path(self.tmpdir.name) / "runtime"
         runtime.mkdir(mode=0o700, exist_ok=True)
+        socket_path = Path(self.tmpdir.name) / "bus.sock"
         self.bus = subprocess.Popen(
             ["dbus-daemon", "--config-file=" + str(Path(__file__).with_name("dbus.conf")),
              "--nofork", "--print-address=1",
-             "--address=unix:path=" + quote(str(BUILD / "bus.sock"), safe="/")],
+             "--address=unix:path=" + quote(str(socket_path), safe="/")],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             env=dict(os.environ, XDG_RUNTIME_DIR=str(runtime)))
         self.assertTrue(select.select([self.bus.stdout], [], [], 3)[0])
